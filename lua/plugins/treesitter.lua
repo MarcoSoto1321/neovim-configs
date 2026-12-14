@@ -1,50 +1,29 @@
 return {
-	"nvim-treesitter/nvim-treesitter",
-	branch = "master",
-	event = { "BufReadPre", "BufNewFile" },
-	build = ":TSUpdate",
-	config = function()
-		-- import nvim-treesitter plugin
-		local treesitter = require("nvim-treesitter.configs")
+  "nvim-treesitter/nvim-treesitter",
+  branch = "main",
+  lazy = false, -- main no admite carga diferida
+  build = ":TSUpdate",
+  config = function()
+    require("nvim-treesitter").install({
+      "apex", "soql", "sosl", "python", "java", "javascript", "html", "css",
+      "bash", "yaml", "json", "markdown", "markdown_inline", "lua", "vim", "vimdoc",
+    })
 
-		-- configure treesitter
-		treesitter.setup({ -- enable syntax highlighting
-			highlight = {
-				enable = true,
-			},
-			-- enable indentation
-			indent = { enable = true },
-			-- ensure these language parsers are installed
-			ensure_installed = {
-				"apex",
-				"soql",
-				"sosl",
-				"python",
-				"java",
-				"javascript",
-				"html",
-				"css",
-				"bash",
-				"yaml",
-				"json",
-				"markdown",
-				"markdown_inline",
-				"lua",
-				"vim",
-				"vimdoc",
-			},
-			incremental_selection = {
-				enable = true,
-				keymaps = {
-					init_selection = "<C-space>",
-					node_incremental = "<C-space>",
-					scope_incremental = false,
-					node_decremental = "<bs>",
-				},
-			},
-		})
+    -- usar el parser de bash para zsh
+    vim.treesitter.language.register("bash", "zsh")
 
-		-- use bash parser for zsh files
-		vim.treesitter.language.register("bash", "zsh")
-	end,
+    -- el resaltado y la indentación se activan a mano
+    vim.api.nvim_create_autocmd("FileType", {
+      callback = function(ev)
+        if pcall(vim.treesitter.start, ev.buf) then
+          vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
+      end,
+    })
+
+    -- selección incremental con la función incluida en Neovim
+    vim.keymap.set("n", "<C-space>", "van", { remap = true, desc = "Seleccionar nodo" })
+    vim.keymap.set("x", "<C-space>", "an", { remap = true, desc = "Ampliar selección" })
+    vim.keymap.set("x", "<BS>", "in", { remap = true, desc = "Reducir selección" })
+  end,
 }
